@@ -63,8 +63,8 @@ The supplied build and run scripts target Linux. A hosted notebook can be used o
 Clone your repository and enter its directory:
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/cuda-image-processing-project.git
-cd cuda-image-processing-project
+git clone https://github.com/sibhiraaj2108/pixelforge-cuda-image-engine.git
+cd pixelforge-cuda-image-engine/cuda-image-enhancement
 ```
 
 Install the system dependencies on Ubuntu:
@@ -182,6 +182,44 @@ python3 scripts/benchmark.py
 ```
 
 The benchmark script evaluates 100, 250, 500, and 1,000 images and writes a summary under `results/benchmarks/`. Actual timings depend on the GPU, driver, CUDA version, CPU, and workload. No performance numbers are claimed in this README.
+
+## Architecture & Processing Pipeline
+
+The application processes images in configurable batches (`--batch-size`) to balance memory usage and GPU utilization:
+
+1. **Image Loading (Host):** Input RGB PNGs are loaded from `--input` using OpenCV.
+2. **Host-to-Device Transfer:** Batch pixel buffers are copied from host memory to GPU device memory (`cudaMemcpy`).
+3. **Parallel Kernel Execution:** Five CUDA kernels run sequentially on the batch, with each thread mapping to pixel coordinates using configurable block sizes (`--threads`).
+4. **Device-to-Host Transfer:** Processed grayscale buffers are copied back to host memory.
+5. **CPU Reference & Verification:** The same five operations run sequentially on the CPU, and outputs are compared pixel by pixel against the GPU results.
+6. **Output & Logging:** Processed PNGs are saved to `output/<operation>/`, and batch timings (CPU time, GPU kernel time, total GPU time) are written to `results/performance_results.csv`.
+
+## CUDA Kernel & Implementation Details
+
+Each stage uses a dedicated CUDA kernel and a matching CPU reference implementation:
+
+- **Grayscale (`grayscale/`):** Converts 3-channel RGB pixels to single-channel 8-bit intensity values.
+- **Gaussian Blur (`gaussian_blur/`):** Applies a 3 × 3 Gaussian smoothing kernel to reduce high-frequency noise.
+- **Sobel Edge Detection (`sobel_edges/`):** Computes horizontal ($G_x$) and vertical ($G_y$) gradients using 3 × 3 Sobel operators and combines them into edge magnitudes.
+- **Binary Threshold (`threshold/`):** Maps pixel intensities to `0` or `255` based on `--threshold` (default `128`).
+- **Median Filter (`median_filter/`):** Reads a 3 × 3 neighbourhood (clamping out-of-bounds coordinates to the nearest valid pixel), sorts the 9 values, and writes the median (5th value) to remove isolated impulse noise.
+
+## Visualization
+
+Generate summary plots and sample image comparisons after running the pipeline:
+
+```bash
+python3 scripts/visualize_results.py
+```
+
+This script reads `results/performance_results.csv` and sample outputs from `output/` to produce visual comparisons and timing charts under `results/`.
+
+## Troubleshooting
+
+- **`nvcc: command not found`:** Ensure the CUDA Toolkit `bin/` directory is in your `PATH` (e.g. `/usr/local/cuda/bin`).
+- **Unsupported GPU architecture error:** Pass your GPU's compute capability explicitly when building, e.g. `make build CUDA_ARCH=75` or `CUDA_ARCH=86`.
+- **OpenCV not found during `make build`:** Verify `pkg-config --modversion opencv4` (or `opencv`) works and `libopencv-dev` is installed.
+- **Validation fails after changing parameters:** `tests/validate_output.py` expects the default 1,000-image run with `--threshold 128`.
 
 ## How the median filter works
 
