@@ -1,0 +1,44 @@
+# Build artifacts (C/C++ & CUDA)
+image_processor
+*.exe
+*.o
+*.obj
+*.so
+*.dll
+*.lib
+*.a
+*.exp
+*.pdb
+*.ilk
+build/
+
+# Python
+*.pyc
+*.pyo
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Dataset & generated outputs
+dataset/cache/
+dataset/images/
+dataset/digits_images/
+dataset/cifar-10-batches-py/
+output/
+results/benchmarks/*/output/
+
+# Archives
+*.zip
+*.tar.gz
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
